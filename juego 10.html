@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Europeo</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#003399,#0055cc);
+color:white;
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px;
+}
+
+.container{
+width:100%;
+max-width:1100px;
+background:rgba(255,255,255,0.1);
+padding:30px;
+border-radius:20px;
+backdrop-filter:blur(10px);
+text-align:center;
+}
+
+h1{
+color:#ffcc00;
+margin-bottom:20px;
+}
+
+.instructions{
+text-align:left;
+line-height:1.8;
+background:rgba(255,255,255,0.1);
+padding:20px;
+border-radius:15px;
+margin-bottom:20px;
+}
+
+input{
+width:100%;
+padding:12px;
+border:none;
+border-radius:10px;
+margin-top:15px;
+}
+
+button{
+padding:12px 20px;
+margin-top:15px;
+border:none;
+border-radius:10px;
+background:#ffcc00;
+color:#003399;
+font-weight:bold;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+.hidden{
+display:none;
+}
+
+.info{
+display:flex;
+justify-content:space-between;
+flex-wrap:wrap;
+gap:10px;
+margin-bottom:15px;
+font-weight:bold;
+}
+
+.game-board{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:15px;
+}
+
+.card{
+height:150px;
+position:relative;
+transform-style:preserve-3d;
+transition:0.6s;
+cursor:pointer;
+}
+
+.card.flip{
+transform:rotateY(180deg);
+}
+
+.front,
+.back{
+position:absolute;
+width:100%;
+height:100%;
+border-radius:15px;
+backface-visibility:hidden;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+}
+
+.front{
+background:#ffcc00;
+font-size:40px;
+color:#003399;
+}
+
+.back{
+background:white;
+transform:rotateY(180deg);
+color:black;
+padding:10px;
+}
+
+.back img{
+width:80px;
+height:55px;
+object-fit:cover;
+margin-bottom:8px;
+border-radius:5px;
+}
+
+.country{
+font-weight:bold;
+}
+
+#message{
+margin-top:20px;
+font-size:24px;
+color:#ffeb99;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- INICIO -->
+
+<div id="startScreen">
+
+<h1>🇪🇺 MEMORY EUROPEO 🇪🇺</h1>
+
+<div class="instructions">
+
+<p>🎮 Encuentra todas las parejas de países europeos.</p>
+
+<p>🌍 Cada carta tiene la bandera y el nombre del país.</p>
+
+<p>🏆 Hay 3 niveles de dificultad.</p>
+
+<p>💡 Puedes usar pistas cuando quieras.</p>
+
+<p>⭐ Completa todos los niveles para ganar.</p>
+
+</div>
+
+<input type="text" id="playerName" placeholder="Escribe tu nombre">
+
+<button onclick="startGame()">START GAME</button>
+
+</div>
+
+<!-- JUEGO -->
+
+<div id="gameScreen" class="hidden">
+
+<h1 id="levelTitle">Nivel 1</h1>
+
+<div class="info">
+
+<span id="player"></span>
+
+<span id="moves">Movimientos: 0</span>
+
+<span id="score">Puntos: 0</span>
+
+</div>
+
+<button onclick="showHint()">💡 Usar pista</button>
+
+<div class="game-board" id="gameBoard"></div>
+
+<div id="message"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const allCards = [
+
+{country:"España",img:"https://flagcdn.com/w320/es.png"},
+{country:"Francia",img:"https://flagcdn.com/w320/fr.png"},
+{country:"Alemania",img:"https://flagcdn.com/w320/de.png"},
+{country:"Italia",img:"https://flagcdn.com/w320/it.png"},
+{country:"Portugal",img:"https://flagcdn.com/w320/pt.png"},
+{country:"Grecia",img:"https://flagcdn.com/w320/gr.png"},
+{country:"Suecia",img:"https://flagcdn.com/w320/se.png"},
+{country:"Polonia",img:"https://flagcdn.com/w320/pl.png"}
+
+];
+
+let level = 1;
+let cards = [];
+
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+
+let moves = 0;
+let score = 0;
+let matches = 0;
+
+let playerName = "";
+
+const board = document.getElementById("gameBoard");
+
+function startGame(){
+
+playerName = document.getElementById("playerName").value;
+
+if(playerName === ""){
+alert("Escribe tu nombre");
+return;
+}
+
+document.getElementById("startScreen").classList.add("hidden");
+
+document.getElementById("gameScreen").classList.remove("hidden");
+
+document.getElementById("player").innerText =
+"Jugador: " + playerName;
+
+loadLevel();
+
+}
+
+function loadLevel(){
+
+matches = 0;
+moves = 0;
+
+document.getElementById("moves").innerText =
+"Movimientos: 0";
+
+document.getElementById("levelTitle").innerText =
+"Nivel " + level;
+
+let pairs = 4;
+
+if(level === 2) pairs = 6;
+if(level === 3) pairs = 8;
+
+cards = [];
+
+for(let i=0;i<pairs;i++){
+
+cards.push(allCards[i]);
+cards.push(allCards[i]);
+
+}
+
+cards.sort(() => 0.5 - Math.random());
+
+createBoard();
+
+}
+
+function createBoard(){
+
+board.innerHTML = "";
+
+cards.forEach(data => {
+
+const card = document.createElement("div");
+
+card.classList.add("card");
+
+card.dataset.country = data.country;
+
+card.innerHTML = `
+
+<div class="front">⭐</div>
+
+<div class="back">
+
+<img src="${data.img}">
+
+<div class="country">${data.country}</div>
+
+</div>
+
+`;
+
+card.addEventListener("click",flipCard);
+
+board.appendChild(card);
+
+});
+
+}
+
+function flipCard(){
+
+if(lockBoard) return;
+
+if(this === firstCard) return;
+
+this.classList.add("flip");
+
+if(!firstCard){
+
+firstCard = this;
+
+return;
+
+}
+
+secondCard = this;
+
+moves++;
+
+document.getElementById("moves").innerText =
+"Movimientos: " + moves;
+
+checkMatch();
+
+}
+
+function checkMatch(){
+
+if(firstCard.dataset.country === secondCard.dataset.country){
+
+disableCards();
+
+}else{
+
+unflipCards();
+
+}
+
+}
+
+function disableCards(){
+
+score += 50;
+
+matches++;
+
+document.getElementById("score").innerText =
+"Puntos: " + score;
+
+resetBoard();
+
+if(matches === cards.length / 2){
+
+if(level < 3){
+
+level++;
+
+setTimeout(()=>{
+
+loadLevel();
+
+},1000);
+
+}else{
+
+winGame();
+
+}
+
+}
+
+}
+
+function unflipCards(){
+
+lockBoard = true;
+
+setTimeout(()=>{
+
+firstCard.classList.remove("flip");
+
+secondCard.classList.remove("flip");
+
+resetBoard();
+
+},1000);
+
+}
+
+function resetBoard(){
+
+[firstCard,secondCard] = [null,null];
+
+lockBoard = false;
+
+}
+
+function showHint(){
+
+const all = document.querySelectorAll(".card");
+
+all.forEach(card=>{
+
+if(!card.classList.contains("matched")){
+
+card.classList.add("flip");
+
+}
+
+});
+
+setTimeout(()=>{
+
+all.forEach(card=>{
+
+if(!card.classList.contains("matched")){
+
+card.classList.remove("flip");
+
+}
+
+});
+
+},2000);
+
+}
+
+function winGame(){
+
+document.getElementById("message").innerHTML = `
+
+🏆 ENHORABUENA ${playerName}, HAS GANADO<br><br>
+
+⭐ Puntuación: ${score}<br>
+
+🎯 Movimientos: ${moves}<br><br>
+
+<button onclick="location.reload()">
+JUGAR DE NUEVO
+</button>
+
+`;
+
+}
+
+</script>
+
+</body>
+</html>
